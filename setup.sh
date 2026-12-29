@@ -141,19 +141,40 @@ install_rclone(){
 }
 
 install_freeradius-utils(){
-	echo try installing freeradius-utils depending on firmware version
-	if [[ "${FIRMWARE_VER}" =~ ^5.* ]]
+	echo "checking if freeradius-utils is already installed"
+	if dpkg-query -W -f='${Status}' freeradius-utils 2>/dev/null | grep -q "install ok installed"
 	then
-		(sudo apt install -y freeradius-utils=3.2.1+dfsg-3~bpo11+1+ui1-20+gf4cd4c42ec0b || true)
- 		echo 'freeradius-utils 3.2.1+dfsg-3~bpo11+1+ui1-20+gf4cd4c42ec0b installed or already installed'
+		echo "freeradius-utils already installed ($(dpkg-query -W -f='${Version}' freeradius-utils))"
+		return 0
+	fi
+
+	# get the version of the installed freeradius package
+	local FR_VER
+	FR_VER=$(dpkg-query -W -f='${Version}' freeradius 2>/dev/null)
+	if [[ -z "${FR_VER}" ]]
+	then
+		echo "freeradius is not installed, cannot determine version for freeradius-utils" >&2
+		return 1
+	fi
+
+	echo "installing freeradius-utils=${FR_VER}"
+	if sudo apt install -y "freeradius-utils=${FR_VER}"
+	then
+		echo "freeradius-utils ${FR_VER} installed"
 	else
-		(sudo apt install -y freeradius-utils=3.2.1+dfsg-3~bpo11+1 || true)
- 		echo 'freeradius-utils 3.2.1+dfsg-3~bpo11+1 installed or already installed'
+		echo "failed to install freeradius-utils=${FR_VER}" >&2
+		return 1
 	fi
 }
+
 uninstall_freeradius-utils(){
-	(sudo apt-get purge --auto-remove -y freeradius-utils=3.2.1+dfsg-3~bpo11+1 || true)
- 	echo 'freeradius-utils uninstalled or already uninstalled'
+	if dpkg-query -W -f='${Status}' freeradius-utils 2>/dev/null | grep -q "install ok installed"
+	then
+		sudo apt-get purge --auto-remove -y freeradius-utils
+		echo "freeradius-utils uninstalled"
+	else
+		echo "freeradius-utils not installed, nothing to uninstall"
+	fi
 }
 
 installation(){
